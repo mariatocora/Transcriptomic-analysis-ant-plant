@@ -1,8 +1,4 @@
 ---
-output: github_document
-editor_options: 
-  chunk_output_type: console
----
 ## "Allomerus octoarticulatus field data for transcriptomics project"
 ---
 author: "Maria C. Tocora, Chris Reid, and Megan Frederickson"
