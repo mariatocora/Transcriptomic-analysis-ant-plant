@@ -50,11 +50,11 @@ library(UpSetR)
 library(ComplexHeatmap)
 ````
 
-### Imput data for activity comparison (High- vs Low-activity Bodyguards) 
-We manually obtained a matrix of read counts from the files obtained in Salmon and imported this matrix under "countdata". I also imported the sample information table "coldata". The "countdata" matrix has the samples information in columns organized in the same order as the rows in the "coldata" table.  then, construct a DESeqDataSet with the DESeqDataSetFromMatrix() function.  
+### Input data for activity comparison (high- vs low-activity bodyguards) 
+We manually obtained a matrix of read counts from the files obtained in Salmon and imported this matrix under "countdata". I also imported the sample information table "coldata". The "countdata" matrix has the sample information in columns organized in the same order as the rows in the "coldata" table. Then, I constructed a DESeqDataSet with the DESeqDataSetFromMatrix() function.  
 
 ```{r Install and Load Packages}
-countdata <- read.csv("activity_count_matrix.csv", header = TRUE, row.names = 1)
+countdata <- read.csv("Data/activity_count_matrix.csv", header = TRUE, row.names = 1)
 coldata <- read.delim("activity_samples.txt", header = TRUE, row.names = 1)
 all(rownames(coldata) == colnames(countdata))
 ### Need TRUE as output 

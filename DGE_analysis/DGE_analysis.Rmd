@@ -65,6 +65,8 @@ dds <- DESeqDataSetFromMatrix(countData=round(countdata),
                                   colData=coldata, 
                                   design=~activity.level)
 dds
+
+saveRDS(dds, file = here::here("DGE_analysis", "Data", "dds.rds"))
 ```
 
 ### Differential expression analysis for the activity comparison

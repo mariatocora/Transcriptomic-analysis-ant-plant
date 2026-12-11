@@ -1,0 +1,210 @@
+---
+title: "Figure 2"
+author: "Megan Frederickson"
+date: "2026-12-03"
+output: github_document
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+Differential Gene Expression (DGE) Analysis 
+================
+Tocora et al., 2026
+
+The following pipeline is modified from "Analyzing RNA-seq data with DESeq2" by Love et al (2022) available here: http://bioconductor.org/packages/devel/bioc/vignettes/DESeq2/inst/doc/DESeq2.html#differential-expression-analysis
+
+### Installing and loading packages
+```{r Install and load packages}
+### Pheatmap (https://cran.r-project.org/web/packages/pheatmap/index.html)
+#install.packages("pheatmap")
+
+### RColorBrewer (https://cran.r-project.org/web/packages/RColorBrewer/RColorBrewer.pdf)
+#install.packages("RColorBrewer")
+
+### UpSetR (https://github.com/hms-dbmi/UpSetR)
+#install.packages("UpSetR")
+
+### ComplexHeatmap (https://www.bioconductor.org/packages/release/bioc/html/ComplexHeatmap.html)
+#if (!require("BiocManager", quietly = TRUE))
+#    install.packages("BiocManager")
+#BiocManager::install("ComplexHeatmap")
+
+library(tidyverse)
+library(RColorBrewer)
+library("pheatmap")
+library(cowplot)
+library(UpSetR)
+library(ComplexHeatmap)
+library(ggpubr)
+library(ComplexUpset)
+library(here)
+library(DESeq2)
+```
+
+### Figure 2
+In this section, I extract the normalized values of all the significant genes and plot a heatmap of their expression using pheatmap()
+
+### Figure 2A
+```{r Figure 2A}
+norm_OEsig <- read.csv(here::here("DGE_analysis", "Data", "Activity_norm_OEsig.csv"), header=TRUE, row.names=1)
+coldata <- read.delim(here::here("DGE_analysis", "Data", "activity_samples.txt"), header = TRUE, row.names = 1)
+coldata$activity.level <- as.factor(coldata$activity.level)
+
+#Set grayscale
+heat.colors <- colorRampPalette(brewer.pal(6, "Greys"))(100) 
+
+#Annotate groups compared 
+add_annotation <- data.frame(activity.level = coldata[, "activity.level"], row.names = coldata$plant.id)
+colnames(add_annotation) <- "Bodyguard activity"
+add_annotation$`Bodyguard activity` <- stringr::str_to_sentence(add_annotation$`Bodyguard activity`)
+
+#Update column names to match Figure 1
+colnames(norm_OEsig) <- coldata$plant.id
+
+#Set colours
+my_colour = list("Bodyguard activity" = c(High = "#0000ff", Low = "#ff1493"))
+
+scaled_max <- max(t(scale(t(norm_OEsig[-1, ]))), na.rm = TRUE)
+
+p1 <- pheatmap::pheatmap(
+  norm_OEsig,
+  color = heat.colors,
+  cluster_rows = TRUE,
+  show_rownames = FALSE, #Setting to TRUE gives gene IDs
+  scale = "row",
+  border_color = NA,
+  fontsize = 10,
+  fontsize_row = 10,
+  legend = T,            
+  annotation_col = add_annotation,
+  annotation_colors = my_colour,
+  annotation_names_row = FALSE,
+  annotation_names_col = FALSE,
+  height = 20
+)
+```
+
+### Figure 2B-C
+```{r Figure 2B and 2C, echo=TRUE}
+dds <- readRDS(here::here("DGE_analysis", "Data", "dds.rds"))
+sigOE <- read.csv(here::here("DGE_analysis", "Data", "Activity_sigOE.csv"), header=TRUE, row.names=1)
+
+color_scheme <- c( "#ff1493", "#0000ff")
+
+# Figure 2B.
+#Metalloproteinase (g16223)
+goi <- "g16223"
+
+tcounts <- plotCounts(dds, gene = goi, intgroup = "activity.level", returnData = TRUE)
+tcounts$activity.level <- stringr::str_to_sentence(tcounts$activity.level)
+tcounts$expression <- log2(tcounts$count+0.5)
+
+p2 <- ggboxplot(tcounts, y = "expression", x = "activity.level", fill = "activity.level", outliers=F) +  
+  labs(x="Bodyguard activity", y="Expression (log normalized count)", title = "Metalloproteinase", fill = "Activity level") + 
+  theme(plot.title = element_text(color="black", size=15, hjust = 0.5)) + 
+  scale_fill_manual(values = alpha(color_scheme, 0.4)) +
+  geom_jitter(aes(color = activity.level), width = 0.2, size = 2) + 
+  scale_color_manual(values = color_scheme) + 
+  theme(legend.position="none") + 
+  annotate(geom="text", x =1.5, y=10, label=paste0("padj = ", round(sigOE[goi,]$padj, 3)), color="black")
+p2
+
+#Figure 2C. 
+#Chymotrypsin (g7229)
+goi <- "g7229"
+
+tcounts <- plotCounts(dds, gene = goi, intgroup = "activity.level", returnData = TRUE)
+tcounts$activity.level <- stringr::str_to_sentence(tcounts$activity.level)
+tcounts$expression <- log2(tcounts$count+0.5)
+
+p3 <- ggboxplot(tcounts, y = "expression", x = "activity.level", fill = "activity.level", outliers=F) +  
+  labs(x="Bodyguard activity", y="Expression (log normalized count)", title = "Metalloproteinase", fill = "Activity level") + 
+  theme(plot.title = element_text(color="black", size=15, hjust = 0.5)) + 
+  scale_fill_manual(values = alpha(color_scheme, 0.4)) +
+  geom_jitter(aes(color = activity.level), width = 0.2, size = 2) + 
+  scale_color_manual(values = color_scheme) + 
+  theme(legend.position="none") + 
+  annotate(geom="text", x =1.5, y=13, label=paste0("padj = ", round(sigOE[goi,]$padj, 3)), color="black")
+p3
+```
+
+### Figure 2D - UpSet Plot
+
+```{r echo=TRUE}
+mydata = read.csv("DGE_analysis/Data/DGE_Summary.csv")
+Analysis = colnames(mydata)[9:11]
+
+p4 <- upset(
+  mydata,
+  Analysis,
+  width_ratio = 0.15,
+  min_size = 5,
+  
+  # Drop legacy theme warnings
+  themes = list(default = theme()),
+  
+  # 1. TOP PANEL: Intersection sizes (Black bars, white background)
+  base_annotations = list(
+    'Intersection size' = intersection_size(
+      mapping = aes(fill = 'black_bars')
+    ) + 
+    scale_fill_manual(values = c('black_bars' = '#000000'), guide = 'none') +
+    theme(
+      panel.background = element_rect(fill = "white", color = NA),
+      plot.background = element_rect(fill = "white", color = NA),
+      panel.grid.major.y = element_line(color = "#e0e0e0", linetype = "solid"),
+      panel.grid.minor = element_blank()
+    )
+  ),
+  
+  # 2. SIDE PANEL: Set sizes (Black bars, white background)
+  set_sizes = upset_set_size(
+    mapping = aes(fill = 'black_bars')
+  ) + 
+  scale_fill_manual(values = c('black_bars' = '#000000'), guide = 'none') +
+  theme(
+    panel.background = element_rect(fill = "white", color = NA),
+    plot.background = element_rect(fill = "white", color = NA),
+    panel.grid.major.x = element_line(color = "#e0e0e0", linetype = "solid"),
+    panel.grid.minor = element_blank(),
+    axis.text.x = element_text(angle = 0, hjust = 0.5)
+  ),
+  
+  # 3. BOTTOM PANEL: Matrix Grid
+  matrix = intersection_matrix() + 
+    theme(
+      panel.background = element_rect(fill = "white", color = NA),
+      plot.background = element_rect(fill = "white", color = NA),
+      panel.grid.major.x = element_blank(),
+      axis.text.y = element_text(size = 11, face = "bold", color = "#000000")
+    )
+) & 
+# Apply global aesthetic white-out adjustments across the combined framework
+theme(
+  plot.background = element_rect(fill = "white", color = NA),
+  text = element_text(family = "sans")
+)
+
+
+# Calculate the total size for each group/set
+set_sizes <- colSums(mydata[, Analysis, drop = FALSE])
+
+# Print the result
+print(set_sizes)
+```
+
+### Make multi-panel plot. 
+
+```{r multipanel plot, warning=FALSE, message=FALSE}
+
+#Assemble multi-panel figure
+MultiPanel <- plot_grid(p1, p2, p3, p4, labels="AUTO")
+MultiPanel
+
+#Save plot
+save_plot("Figures/Figure_2.pdf", p4, base_width=8, base_height=6)
+```
