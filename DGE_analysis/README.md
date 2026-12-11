@@ -1,7 +1,6 @@
 Differential Gene Expression (DGE) Analysis 
 ================
-Tocora et al., 
-2026
+Tocora et al., 2026
 
 For transcript quantification, we implemented the Salmon v1.9.0 pipeline (Patro et al., 2017). We built a Salmon index based on a decoy-aware transcriptome to avoid false mapping (Srivastava et al., 2020). We used the genome of a close relative of A. octoarticulatus, Wasmannia auropunctata (GenBank: GCA_000956235.1) as the ‘decoy.’ Then we aligned the RNA-Seq reads to the Salmon index. In this step, we implemented the Gibbs sampling option (--numGibbsSamples 20) and reduced autocorrelation in the Gibbs samples (thinningFactor 100). Finally, we obtained transcript-level counts for each sample with tximport (Soneson et al., 2015). 
 

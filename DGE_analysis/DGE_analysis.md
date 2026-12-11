@@ -1,9 +1,7 @@
-DEG_analysis
+Differential gene expression analysis
 ================
 Megan Frederickson
 2026-12-03
-
-# Differential Gene Expression (DGE) Analysis
 
 Tocora et al., 2026
 
