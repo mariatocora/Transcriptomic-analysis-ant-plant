@@ -1,4 +1,10 @@
+Import Data for Differential Gene Expression Analysis
+================
+Tocora et al., 2026
 
+The following pipeline is modified from Love, M. I., Soneson, C., & Patro, R. (2018). Swimming downstream: statistical analysis of differential transcript usage following Salmon quantification. F1000Research, 7, 952. https://doi.org/10.12688/f1000research.15398.3
+
+### Installing and loading packages
 
 ```{r Install and Load Packages}
 ## Install and load packages
@@ -37,39 +43,31 @@ library(rnaseqDTU)
 library(org.Hs.eg.db)
 library(DRIMSeq)
 
+##This code line imports the quant.sf files obtained with Salmon and transcript-to-gene mapping
 
-###csv.dir <- system.file("extdata", package="rnaseqDTU")
-samps <- read.csv(file.path("C:/Users/Paula/Desktop/BODYGUARD PROJECT/Transcriptome analysis/DESeq2_analysis/AllTranscripts/QuantFiles/Activity_level", "samplesActivity.csv"))
+samps <- read.csv(file.path("C:/path_to_files/", "samplesActivity.csv"))
 head(samps)
 names(samps) <- c("sample_id","plant.id","code","treatment", "attack.avg", "condition")
 samps$condition <- factor(samps$condition)
 table(samps$condition)
-files <- file.path("C:/Users/Paula/Desktop/BODYGUARD PROJECT/Transcriptome analysis/DESeq2_analysis/AllTranscripts/QuantFiles/Activity_level", samps$sample_id, "quant.sf")
+files <- file.path("C:/path_to_files/", samps$sample_id, "quant.sf")
 names(files) <- samps$sample_id
 head(files)
 library(tximport)
 txi <- tximport(files, type="salmon", txOut=TRUE,
- countsFromAbundance="scaledTPM")
-cts <- txi$counts #Extracts the count matrix
+ countsFromAbundance="scaledTPM") ##scaledTPM counts hinges on the fact that estimated fragment counts scale with transcript length in fragmented RNA-seq data
+cts <- txi$counts
 cts <- cts[rowSums(cts) > 0,]
-###write.csv(cts, file="cts.csv")
+### We generated a cts file with the code: write.csv(cts, file="cts.csv" for each comparison). This file contains The column sums are equal to the number of mapped paired-end reads per experiment. 
+### To format the gene names, check the cts file format and edit it with Notepad++; you can also edit it from the command line on the server.
+### NODE_1_length_27414_cov_892.910316_g0_i0 -> (^NODE_\d+_length_\d+_cov_\d+(...)?\d+_)
 
-##Transcript-to-gene mapping
-###Harold changed the names of the genes
-###Same code as above
-samps <- read.csv(file.path("C:/Users/Paula/Desktop/BODYGUARD PROJECT/Transcriptome analysis/DESeq2_analysis/AllTranscripts/QuantFiles/Activity_level", "samplesActivity.csv"))
-head(samps)
-names(samps) <- c("sample_id","plant.id","code","treatment", "attack.avg", "condition")
-samps$condition <- factor(samps$condition)
-table(samps$condition)
-files <- file.path("C:/Users/Paula/Desktop/BODYGUARD PROJECT/Transcriptome analysis/DESeq2_analysis/AllTranscripts/QuantFiles/Activity_level", samps$sample_id, "quant.sf")
-names(files) <- samps$sample_id
-head(files)
-###
-cts <- read.csv(file.path("C:/Users/Paula/Desktop/BODYGUARD PROJECT/Transcriptome analysis/DESeq2_analysis/AllTranscripts/QuantFiles/Caste_level", "cts_caste.csv"), row.names = 1)
-###Check the cts file format and edit it with NOTEPAD ++, you can also edit it with the command line in the server.
-### NODE_1_length_27414_cov_892.910316_g0_i0 -> (^NODE_\d+_length_\d+_cov_\d+(...)?\d+_) 
-txdf <- read.csv(file.path("C:/Users/Paula/Desktop/BODYGUARD PROJECT/Transcriptome analysis/DESeq2_analysis/AllTranscripts/QuantFiles/Caste_level", "txdf.csv"))
+
+
+##txdf which links transcript IDs to gene ID
+
+cts <- read.csv(file.path("C:/Users/Paula/Desktop/BODYGUARD PROJECT/Transcriptome analysis/DESeq2_analysis/AllTranscripts/QuantFiles/Activity_level", "cts.csv"), row.names = 1)
+txdf <- read.csv(file.path("C:/Users/Paula/Desktop/BODYGUARD PROJECT/Transcriptome analysis/DESeq2_analysis/AllTranscripts/QuantFiles/Activity_level", "txdf.csv"))
 all(rownames(cts) %in% txdf$TXNAME)
 txdf <- txdf[match(rownames(cts),txdf$TXNAME),]
 all(rownames(cts) == txdf$TXNAME)
@@ -77,20 +75,5 @@ all(rownames(cts) == txdf$TXNAME)
 counts <- data.frame(gene_id=txdf$GENEID,
  feature_id=txdf$TXNAME,
  cts)
-###We can now load the DRIMSeq package and create a dmDSdata object, with our counts and samps data.frames. Typing in the object name and pressing return will give information about the number of genes:
-library(DRIMSeq)
-d <- dmDSdata(counts=counts, samples=samps)
-d
-###The dmDSdata object has a number of specific methods. Note that the rows of the object are gene-oriented, so pulling out the first row corresponds to all of the transcripts of the first gene:
-methods(class=class(d))
-counts(d[1,])[,1:4]
-
-n <- 12
-n.small <- 6
-d <- dmFilter(d,
- min_samps_feature_expr=n.small, min_feature_expr=10,
- min_samps_feature_prop=n.small, min_feature_prop=0.1,
- min_samps_gene_expr=n, min_gene_expr=10)
-d
 
 ```
