@@ -1,0 +1,36 @@
+
+```{r Install and Load Packages}
+### For activity comparison: 
+
+###csv.dir <- system.file("extdata", package="rnaseqDTU")
+samps <- read.csv(file.path("C:/Users/Paula/Desktop/BODYGUARD PROJECT/Transcriptome analysis/DESeq2_analysis/AllTranscripts/QuantFiles/Activity_level", "samplesActivity.csv"))
+head(samps)
+names(samps) <- c("sample_id","plant.id","code","treatment", "attack.avg", "condition")
+samps$condition <- factor(samps$condition)
+table(samps$condition)
+files <- file.path("C:/Users/Paula/Desktop/BODYGUARD PROJECT/Transcriptome analysis/DESeq2_analysis/AllTranscripts/QuantFiles/Activity_level", samps$sample_id, "quant.sf")
+names(files) <- samps$sample_id
+head(files)
+library(tximport)
+txi <- tximport(files, type="salmon", txOut=TRUE,
+ countsFromAbundance="scaledTPM")
+cts <- txi$counts #Extracts the count matrix
+cts <- cts[rowSums(cts) > 0,]
+### write.csv(cts, file="cts.csv")
+
+######CASTE(GENERAL)
+```{r Install and Load Packages}
+samps <- read.csv(file.path("~/Documents/Trancriptomics A. octoarticulatus/DEAnalyses/DTE/Caste(G)", "samplesCaste.csv"))
+head(samps)
+names(samps) <- c("sample_id","plant.id","code","condition", "attack.avg", "activity.level")
+samps$condition <- factor(samps$condition)
+table(samps$condition)
+files <- file.path("~/Documents/Trancriptomics A. octoarticulatus/DEAnalyses/DTE/Caste(G)", samps$sample_id, "quant.sf")
+names(files) <- samps$sample_id
+head(files)
+### We used the quant.sf files from Salmon (Samples' names i.e. NODE_1_length_27414_cov_892.910316_g0_i0)
+txi <- tximport(files, type="salmon", txOut=TRUE,
+ countsFromAbundance="scaledTPM")
+cts <- txi$counts
+cts <- cts[rowSums(cts) > 0,]
+```
